@@ -1,7 +1,9 @@
-# Environment files with secrets — never commit these (keep .env.example only)
+# Environment files with secrets — never commit these (keep *.example only)
 .env
 .env.local
 .env.*.local
+.env.staging
+.env.prod
 
 # Generated SBOMs (produced in CI and uploaded as artifacts)
 **/sbom.cdx.json

@@ -10,4 +10,7 @@ module.exports = {
     'src/**/*.ts',
     '!src/index.ts',
   ],
+  coverageThreshold: {
+    global: { lines: 70, statements: 68, functions: 65, branches: 50 },
+  },
 };

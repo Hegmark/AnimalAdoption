@@ -3,6 +3,7 @@ import { Animal } from '../models/Animal';
 import { requireRole } from '../middlewares/auth';
 import { upload } from "../multer";
 import { processUploadedImages } from '../imageProcessing';
+import { imagesProcessedTotal } from '../metrics';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -39,6 +40,7 @@ router.post('/create', requireRole('admin'), upload.array('images', 10), async (
             const { images, thumbnail } = await processUploadedImages(files);
             a.images = images;
             a.thumbnail = thumbnail;
+            imagesProcessedTotal.inc(images.length);
         }
         const doc = await a.save();
         res.status(201).json(doc);

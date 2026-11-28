@@ -1,5 +1,5 @@
 // Phase 0 — idempotent database seed.
-// Creates an admin user, a few sample animals, and a news item so a fresh
+// Creates admin + adopter users, a few sample animals, and a news item so a fresh
 // (containerized) MongoDB is immediately usable, without hand-editing roles.
 //
 // Run with:  npm run seed   (server/.env must point MONGODB_URI at the DB)
@@ -23,11 +23,12 @@ if (!MONGODB_URI) {
   process.exit(1);
 }
 
-// Dev-only default admin credentials. These are not secrets and are meant to be
-// changed; they exist so a fresh environment has a working admin login.
-const ADMIN_EMAIL = 'admin@example.com';
-const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'admin123';
+// Dev-only default credentials. Not secrets — meant to be changed; they exist so a
+// fresh environment has working admin and adopter logins out of the box.
+const SEED_USERS: { username: string; email: string; password: string; role: 'admin' | 'adopter' }[] = [
+  { username: 'admin', email: 'admin@example.com', password: 'admin123', role: 'admin' },
+  { username: 'user',  email: 'user@example.com',  password: 'user123',  role: 'adopter' },
+];
 
 // Source images live under assets/seed so they are baked into the image and
 // available regardless of the (possibly empty) uploads volume. Each is run
@@ -65,19 +66,21 @@ async function seed(uri: string) {
   await mongoose.connect(uri);
   console.log(`Seeding ${uri} ...`);
 
-  // Admin user
-  const existingAdmin = await User.findOne({ email: ADMIN_EMAIL });
-  if (!existingAdmin) {
-    await new User({
-      username: ADMIN_USERNAME,
-      email: ADMIN_EMAIL,
-      passwordHash: ADMIN_PASSWORD, // hashed by the User pre-save hook
-      role: 'admin',
-      favorites: []
-    }).save();
-    console.log(`  + admin user created (${ADMIN_EMAIL} / ${ADMIN_PASSWORD})`);
-  } else {
-    console.log('  = admin user already exists, skipping');
+  // Users (admin + adopter)
+  for (const u of SEED_USERS) {
+    const existing = await User.findOne({ email: u.email });
+    if (!existing) {
+      await new User({
+        username: u.username,
+        email: u.email,
+        passwordHash: u.password, // hashed by the User pre-save hook
+        role: u.role,
+        favorites: []
+      }).save();
+      console.log(`  + ${u.role} user created (${u.email} / ${u.password})`);
+    } else {
+      console.log(`  = ${u.role} user already exists, skipping`);
+    }
   }
 
   // Animals

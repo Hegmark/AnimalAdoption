@@ -5,6 +5,7 @@ import { IUser, User } from '../models/User';
 import mongoose from 'mongoose';
 import { Animal } from '../models/Animal';
 import { sendAdoptionStatusEmail, AdoptionStatus } from '../mailer';
+import { adoptionRequestsCreatedTotal, adoptionsApprovedTotal } from '../metrics';
 
 
 const router = Router();
@@ -34,7 +35,10 @@ router.post('/create', requireRole("adopter"), (req: Request, res: Response) => 
                     });
 
                     newRequest.save()
-                        .then(data => res.status(201).send(data))
+                        .then(data => {
+                            adoptionRequestsCreatedTotal.inc();
+                            res.status(201).send(data);
+                        })
                         .catch(err => {
                             console.error(err);
                             res.status(500).send('Error creating adoption request.');
@@ -120,6 +124,7 @@ router.put('/update/:id', requireRole('admin'), async (req: Request, res: Respon
         const animal = await Animal.findById(request.animalId);
 
         if (status === 'approved') {
+            adoptionsApprovedTotal.inc();
             // The animal is now taken.
             if (animal) {
                 animal.available = false;

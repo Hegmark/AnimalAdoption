@@ -37,7 +37,7 @@ Drives a real browser against the **running stack**, so bring it up and seed fir
 
 ```bash
 docker compose up -d --build
-docker compose --profile seed run --rm seed
+docker compose --profile seed run --build --rm seed
 
 cd e2e
 npm ci

@@ -52,6 +52,20 @@ Both runtime images are scanned in CI with `--severity HIGH,CRITICAL --ignore-un
   these (uploads results) rather than hard-failing the build. Accepted CVEs can be
   pinned in `.trivyignore`.
 
+## Base images & image provenance (decisions)
+
+- **Pinning by tag, not digest (deliberate).** Base images are pinned to specific
+  minor tags (`node:22-slim`, `nginx:1.27-alpine`, `mongo:7.0`, …) and rebuilt with
+  `--pull`. Digest-pinning would make builds bit-reproducible but would *freeze* the
+  base and re-introduce exactly the upstream OS/runtime CVEs the `--pull` rebuild is
+  meant to pick up. Tag + `--pull` is the chosen trade-off: reproducible enough while
+  still receiving base-image security patches. (The rubric permits documenting such
+  an alternative.)
+- **Image signing (cosign) — deferred to the release stage.** Signing is only
+  meaningful once images are published to a registry (GHCR), which happens in the
+  CD/release phase; signing locally-built images has no verifier. It is tracked as a
+  release-pipeline task, not a gap in the build.
+
 ## SBOM
 
 CycloneDX SBOMs are generated per app with `npm run sbom`

@@ -11,6 +11,9 @@ import newsRoutes from './routes/news.routes';
 import animalRoutes from './routes/animal.routes';
 import adoptionRoutes from './routes/adoptionRequest.routes';
 import path from 'path';
+import pinoHttp from 'pino-http';
+import { logger } from './logger';
+import { metricsMiddleware, metricsHandler } from './metrics';
 
 // Builds the configured Express app WITHOUT connecting to MongoDB or starting a
 // listener, so it can be imported directly by tests (which manage their own DB).
@@ -42,6 +45,10 @@ export function createApp(): Express {
         },
         credentials: true
     };
+    // Structured request logging + Prometheus request timing for every request.
+    app.use(pinoHttp({ logger }));
+    app.use(metricsMiddleware);
+
     app.use(cors(corsOptions));
     app.use(bodyParser.urlencoded({ extended: true }));
     app.use(cookieParser());
@@ -77,6 +84,8 @@ export function createApp(): Express {
             res.status(503).json({ status: 'error', db: 'down' });
         }
     });
+
+    app.get('/metrics', metricsHandler);
 
     app.use('/api/user', userRoutes(passport, Router()));
     app.use('/api/news', newsRoutes);

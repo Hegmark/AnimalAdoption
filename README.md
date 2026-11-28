@@ -40,6 +40,24 @@ A kliens **relatív** URL-eket használ, amelyeket az nginx reverse proxy továb
 
 ---
 
+## Felhasználói folyamatok
+
+A rendszer legalább három dokumentált folyamatot támogat, köztük egy hiba-/helyreállítási utat:
+
+1. **Örökbefogadó – alapfolyamat:** regisztráció → bejelentkezés → állatok böngészése →
+   örökbefogadási kérelem beküldése. (e2e teszt fedi: `e2e/tests/adoption.spec.ts`.)
+2. **Admin – munkafolyamat:** állat feltöltése (a kép feldolgozva + vízjellel) → kérelmek
+   áttekintése → egy kérelem **jóváhagyása**, amire a többi függő kérelem automatikusan
+   elutasításra kerül, az állat foglaltra áll, és az érintett örökbefogadók e-mailt kapnak.
+   (integrációs teszt fedi: `server/test/integration/adoption.test.ts`.)
+3. **Hiba / helyreállítás:** státuszváltáskor az **e-mail küldése meghiúsul** → a kérelem
+   állapota ettől függetlenül elmentésre kerül, a hiba naplózásra és háromszori
+   újrapróbálásra kerül, majd feladja – a munkafolyamatot sosem töri meg.
+   (teszt fedi: `server/test/unit/mailer.test.ts`; duplikált kérelem elutasítása:
+   `server/test/integration/adoption.test.ts`.)
+
+---
+
 ## Előfeltételek
 
 - **Docker Desktop** (vagy Docker Engine + Compose plugin).
@@ -53,18 +71,25 @@ A kliens **relatív** URL-eket használ, amelyeket az nginx reverse proxy továb
 # 1. Környezeti változók (a gyökérben) — csak a session titok kell hozzá
 cp .env.example .env            # szükség esetén állíts be erős SESSION_SECRET-et
 
-# 2. A teljes stack indítása (MongoDB + API + kliens + MailHog)
+# 2. A teljes stack indítása (MongoDB + API + kliens + MailHog + Prometheus + Grafana)
 docker compose up -d --build
 
-# 3. Adatbázis feltöltése minta-adatokkal (admin + állatok + hír)
-docker compose --profile seed run --rm seed
+# 3. Adatbázis feltöltése minta-adatokkal (felhasználók + állatok + hír)
+docker compose --profile seed run --build --rm seed
 
 # 4. Megnyitás böngészőben
 #    Alkalmazás:  http://localhost:4200
 #    MailHog:     http://localhost:8025
+#    Grafana:     http://localhost:3000
+#    Prometheus:  http://localhost:9090
 ```
 
-**Admin belépés** (a seed hozza létre): `admin@example.com` / `admin123`
+**Belépési adatok** (a seed hozza létre):
+
+| Szerep | Email | Jelszó |
+|--------|-------|--------|
+| Admin | `admin@example.com` | `admin123` |
+| Örökbefogadó | `user@example.com` | `user123` |
 
 Leállítás:
 
@@ -81,9 +106,13 @@ A konfiguráció egy közös alapból és környezet-specifikus felülírásokb�
 
 | Fájl | Szerep |
 |------|--------|
-| `docker-compose.yml` | Közös alap (minden szolgáltatás) |
-| `docker-compose.override.yml` | **Dev** – automatikusan érvényesül; portok, bind mount a feltöltésekhez |
-| `docker-compose.prod.yml` | **Prod** – kötelező `SESSION_SECRET`, named volume-ok, csak a kliens elérhető kívülről |
+| `docker-compose.yml` | Közös alap (minden szolgáltatás, a monitoringgal együtt) |
+| `docker-compose.override.yml` | **Dev** – automatikusan érvényesül; közzéteszi a portokat |
+| `docker-compose.staging.yml` | **Staging** – prod-tükör külön projektként (kliens: 8090) |
+| `docker-compose.prod.yml` | **Prod** – kötelező `SESSION_SECRET`, csak a kliens érhető el kívülről (8080) |
+
+A környezetenkénti konfiguráció env-fájlokból jön (`.env.example`, `.env.staging.example`,
+`.env.prod.example` – a példák verziókezeltek, a valódi `.env*` fájlok nem).
 
 Prod indítása elkülönített projektként (a dev mellett is futhat):
 
@@ -93,8 +122,17 @@ SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString
   docker compose -f docker-compose.yml -f docker-compose.prod.yml -p animaladoption_prod up -d --build
 
 docker compose -f docker-compose.yml -f docker-compose.prod.yml -p animaladoption_prod \
-  --profile seed run --rm seed
+  --profile seed run --build --rm seed
 # Alkalmazás: http://localhost:8080
+```
+
+Staging (a dev és prod mellett is futhat, külön projektként):
+
+```bash
+cp .env.staging.example .env.staging   # állíts be erős SESSION_SECRET-et
+docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml \
+  -p animaladoption_staging up -d --build
+# Alkalmazás: http://localhost:8090
 ```
 
 ---
@@ -103,7 +141,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml -p animaladoptio
 
 ```bash
 docker compose logs -f server                      # szerver logok
-docker compose --profile seed run --rm seed        # (újra)seedelés – idempotens
+docker compose --profile seed run --build --rm seed        # (újra)seedelés – idempotens
 docker compose ps                                  # szolgáltatások állapota
 ```
 
@@ -148,12 +186,35 @@ A CI (`.github/workflows/ci.yml`) minden push/PR esetén mindhármat lefuttatja.
 - **End-to-end (Playwright)** – a futó stack ellen (regisztráció → belépés → örökbefogadási kérelem):
   ```bash
   docker compose up -d --build
-  docker compose --profile seed run --rm seed
+  docker compose --profile seed run --build --rm seed
   cd e2e && npm ci && npx playwright install chromium && npx playwright test
   ```
 
 Biztonsági és ellátásilánc-ellenőrzések (függőség- és image-vizsgálat, SBOM) a
 `.github/workflows/security.yml` munkafolyamatban futnak; részletek: [SECURITY.md](SECURITY.md).
+
+---
+
+## Megfigyelhetőség
+
+A monitoring a teljes stack részeként, alapértelmezetten elindul (`docker compose up`).
+Részletek és az SLI/SLO: [OBSERVABILITY.md](OBSERVABILITY.md).
+
+- **A szerver** strukturált JSON naplót ír (pino), és méri magát: a `GET /metrics`
+  végponton Prometheus-formátumban közzéteszi a kérések számát/késleltetését és az
+  üzleti számlálókat (örökbefogadások, feldolgozott képek).
+- **Prometheus** (http://localhost:9090) – idősoros adatbázis: 15 másodpercenként
+  „lekaparja" (`scrape`) a szerver `/metrics` végpontját, és eltárolja a méréseket.
+  Ez a *nyers* lekérdező-/adatgyűjtő felület (itt nincsenek kész grafikonok) – a
+  `Status → Targets` alatt látszik, hogy a `server` célpont `UP`-e.
+- **Grafana** (http://localhost:3000) – a *vizuális* dashboard: a Prometheusból
+  olvasva grafikonokon mutatja a kérések ütemét, a p95 késleltetést, az 5xx hibaarányt
+  és az üzleti számlálókat. Bejelentkezés nélkül nyílik, az **„Animal Adoption — overview"**
+  dashboarddal.
+
+> Ha a Prometheus/Grafana üresnek tűnik: adatok csak **forgalom után** és az első
+> `scrape` (≈15 mp) elteltével jelennek meg. A kész grafikonok a **Grafanában** (3000)
+> vannak, nem a Prometheus felületén (9090).
 
 ---
 

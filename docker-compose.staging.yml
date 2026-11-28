@@ -1,0 +1,22 @@
+# Staging overrides — mirrors prod but as its own isolated project, so it can run
+# alongside dev. Applied explicitly:
+#   docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml \
+#     -p animaladoption_staging up -d --build
+#
+# Client is exposed on 8090 (dev: 4200, prod: 8080). A separate project name (-p)
+# keeps staging's volumes and containers isolated from dev and prod.
+
+services:
+  mongo:
+    restart: always
+
+  server:
+    environment:
+      NODE_ENV: staging
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set for staging}
+    restart: always
+
+  client:
+    ports:
+      - "8090:80"
+    restart: always

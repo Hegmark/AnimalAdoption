@@ -5,12 +5,12 @@
 #
 # Dev (default):
 #   docker compose up -d --build            # app on http://localhost:4200
-#   docker compose --profile seed run --rm seed   # seed a fresh database
+#   docker compose --profile seed run --build --rm seed   # seed a fresh database
 #   docker compose down                     # stop (data kept)
 #
 # Prod (isolated project + volumes):
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml -p animaladoption_prod up -d --build
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -p animaladoption_prod --profile seed run --rm seed
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -p animaladoption_prod --profile seed run --build --rm seed
 #   # app on http://localhost:8080
 
 services:
@@ -47,13 +47,39 @@ services:
     image: mailhog/mailhog:v1.0.1
     restart: unless-stopped
 
+  # Observability stack — starts with the rest of the stack by default.
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
   client:
     build: ./animal-adoption-client
     depends_on:
       - server
     restart: unless-stopped
 
-  # One-off seeder. Not started by `up`; run on demand with `--profile seed run --rm seed`.
+  # One-off seeder. Not started by `up`; run on demand with `--profile seed run --build --rm seed`.
   seed:
     build: ./server
     profiles: ["seed"]
@@ -70,3 +96,5 @@ services:
 volumes:
   mongo_data:
   uploads_data:
+  prometheus_data:
+  grafana_data:
