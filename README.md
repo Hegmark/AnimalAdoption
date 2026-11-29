@@ -109,7 +109,7 @@ A konfiguráció egy közös alapból és környezet-specifikus felülírásokb�
 | `docker-compose.yml` | Közös alap (minden szolgáltatás, a monitoringgal együtt) |
 | `docker-compose.override.yml` | **Dev** – automatikusan érvényesül; közzéteszi a portokat |
 | `docker-compose.staging.yml` | **Staging** – prod-tükör külön projektként (kliens: 8090) |
-| `docker-compose.prod.yml` | **Prod** – kötelező `SESSION_SECRET`, csak a kliens érhető el kívülről (8080) |
+| `docker-compose.prod.yml` | **Prod** – kötelező `SESSION_SECRET` és `IMAGE_TAG` (verziózott image-ek), csak a kliens érhető el kívülről (8080) |
 
 A környezetenkénti konfiguráció env-fájlokból jön (`.env.example`, `.env.staging.example`,
 `.env.prod.example` – a példák verziókezeltek, a valódi `.env*` fájlok nem).
@@ -117,7 +117,8 @@ A környezetenkénti konfiguráció env-fájlokból jön (`.env.example`, `.env.
 Prod indítása elkülönített projektként (a dev mellett is futhat):
 
 ```bash
-# SESSION_SECRET kötelező – enélkül a prod stack nem indul el
+# SESSION_SECRET és IMAGE_TAG kötelező – enélkül a prod stack nem indul el
+IMAGE_TAG=$(cat VERSION) GIT_COMMIT=$(git rev-parse --short HEAD) \
 SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))") \
   docker compose -f docker-compose.yml -f docker-compose.prod.yml -p animaladoption_prod up -d --build
 
@@ -130,10 +131,13 @@ Staging (a dev és prod mellett is futhat, külön projektként):
 
 ```bash
 cp .env.staging.example .env.staging   # állíts be erős SESSION_SECRET-et
+IMAGE_TAG=$(cat VERSION) GIT_COMMIT=$(git rev-parse --short HEAD) \
 docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml \
   -p animaladoption_staging up -d --build
 # Alkalmazás: http://localhost:8090
 ```
+
+A verziózásról és a (kipróbált) visszaállításról: [DEPLOY.md](DEPLOY.md).
 
 ---
 

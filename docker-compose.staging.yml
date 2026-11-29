@@ -11,12 +11,21 @@ services:
     restart: always
 
   server:
+    image: animaladoption-server:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
+    build:
+      context: ./server
+      args:
+        APP_VERSION: ${IMAGE_TAG}
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
     environment:
       NODE_ENV: staging
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set for staging}
     restart: always
 
   client:
+    image: animaladoption-client:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
+    build:
+      context: ./animal-adoption-client
     ports:
       - "8090:80"
     restart: always

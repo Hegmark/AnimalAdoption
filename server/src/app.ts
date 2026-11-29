@@ -85,6 +85,13 @@ export function createApp(): Express {
         }
     });
 
+    app.get('/version', (_req, res) => {
+        res.status(200).json({
+            version: process.env.APP_VERSION || 'dev',
+            commit: process.env.GIT_COMMIT || 'unknown'
+        });
+    });
+
     app.get('/metrics', metricsHandler);
 
     app.use('/api/user', userRoutes(passport, Router()));
