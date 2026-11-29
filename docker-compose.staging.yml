@@ -11,7 +11,9 @@ services:
     restart: always
 
   server:
-    image: animaladoption-server:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
+    # IMAGE_REGISTRY empty -> local build; set to `ghcr.io/<owner>/` to pull a
+    # released, signed image (then deploy without `--build`). See DEPLOY.md.
+    image: ${IMAGE_REGISTRY:-}animaladoption-server:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
     build:
       context: ./server
       args:
@@ -23,7 +25,7 @@ services:
     restart: always
 
   client:
-    image: animaladoption-client:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
+    image: ${IMAGE_REGISTRY:-}animaladoption-client:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
     build:
       context: ./animal-adoption-client
     ports:

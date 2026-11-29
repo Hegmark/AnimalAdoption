@@ -61,10 +61,21 @@ Both runtime images are scanned in CI with `--severity HIGH,CRITICAL --ignore-un
   meant to pick up. Tag + `--pull` is the chosen trade-off: reproducible enough while
   still receiving base-image security patches. (The rubric permits documenting such
   an alternative.)
-- **Image signing (cosign) — deferred to the release stage.** Signing is only
-  meaningful once images are published to a registry (GHCR), which happens in the
-  CD/release phase; signing locally-built images has no verifier. It is tracked as a
-  release-pipeline task, not a gap in the build.
+- **Image signing (cosign) — keyless, in the release pipeline.** Signing is only
+  meaningful once images are published to a registry (GHCR), so it runs in
+  `.github/workflows/release.yml`: every released image is signed by digest with
+  **cosign keyless** (Sigstore + GitHub OIDC — no long-lived private keys to store
+  or leak). Consumers verify provenance before deploying:
+
+  ```bash
+  cosign verify ghcr.io/<owner>/animaladoption-server:<version> \
+    --certificate-identity-regexp '^https://github.com/<owner>/.*' \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+  ```
+
+  This proves the image was built by this repository's release workflow and not
+  altered since. The release also publishes CycloneDX SBOMs as release assets, and
+  build-push emits SLSA provenance + an attached image SBOM attestation.
 
 ## SBOM
 
@@ -78,3 +89,7 @@ CycloneDX SBOMs are generated per app with `npm run sbom`
 1. `npm audit` (both apps, production deps) — the gate.
 2. SBOM generation + artifact upload.
 3. Docker image build + Trivy scan (reporting).
+
+On a release tag, `.github/workflows/release.yml` additionally scans, **cosign-signs**
+and publishes the pushed GHCR images and attaches SBOMs to the GitHub Release
+(see [DEPLOY.md](DEPLOY.md)).

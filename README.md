@@ -139,6 +139,16 @@ docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.s
 
 A verziózásról és a (kipróbált) visszaállításról: [DEPLOY.md](DEPLOY.md).
 
+### Automatikus kiadás (CD)
+
+Egy `vX.Y.Z` Git-tag kiadást indít: a `.github/workflows/release.yml` mindkét
+image-et megépíti, Trivy-vel ellenőrzi, **cosign**-nal (kulcs nélküli, GitHub OIDC)
+aláírja, a **GHCR**-be tölti (`ghcr.io/<owner>/animaladoption-{server,client}:<verzió>`,
+`latest` nélkül), majd GitHub Release-t készít automatikus jegyzetekkel és a
+mellékelt SBOM-okkal. A kész, aláírt image a `IMAGE_REGISTRY=ghcr.io/<owner>/`
+beállításával húzható le build nélkül. Részletek és a promóciós folyamat
+(dev → staging → prod): [DEPLOY.md](DEPLOY.md).
+
 ---
 
 ## Hasznos parancsok

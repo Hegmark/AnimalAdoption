@@ -13,7 +13,11 @@ services:
   server:
     # Versioned image (no `latest` in prod). IMAGE_TAG selects the release; rolling
     # back = re-running with a previous IMAGE_TAG. See DEPLOY.md.
-    image: animaladoption-server:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
+    #
+    # IMAGE_REGISTRY is empty by default -> builds locally (`animaladoption-server:<tag>`).
+    # Set it to the GHCR prefix (e.g. `ghcr.io/<owner>/`) to PULL a released, signed
+    # image instead of building. In that mode deploy without `--build`.
+    image: ${IMAGE_REGISTRY:-}animaladoption-server:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
     build:
       context: ./server
       args:
@@ -26,7 +30,7 @@ services:
     restart: always
 
   client:
-    image: animaladoption-client:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
+    image: ${IMAGE_REGISTRY:-}animaladoption-client:${IMAGE_TAG:?set IMAGE_TAG, e.g. 1.0.0}
     build:
       context: ./animal-adoption-client
     ports:
