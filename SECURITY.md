@@ -9,13 +9,14 @@ runtime hardening, dependency and image scanning, and the SBOM.
   and `server/.gitignore`); only `.env.example` files are tracked.
 - The server **fails fast** if required config is missing: it exits with a clear
   message when `MONGODB_URI` or `SESSION_SECRET` is not set
-  (`server/src/index.ts`), so a misconfigured environment cannot start silently.
+  (`server/src/index.ts` and `server/src/app.ts`), so a misconfigured environment
+  cannot start silently.
 - `SESSION_SECRET` is supplied per environment:
   - **dev** — an insecure default in `docker-compose.yml`, overridable via `./.env`;
   - **prod** — `docker-compose.prod.yml` makes it **required** (`${SESSION_SECRET:?...}`),
     so the prod stack refuses to start without a real secret.
 
-## Runtime hardening (`server/src/index.ts`)
+## Runtime hardening (`server/src/app.ts`)
 
 - **Session secret** comes from `SESSION_SECRET` (previously a hard-coded
   `'testsecret'`).

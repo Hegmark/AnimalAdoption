@@ -53,8 +53,7 @@ services:
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
-    ports:
-      - "9090:9090"
+    # Port published in dev only (docker-compose.override.yml); internal in prod/staging.
     restart: unless-stopped
 
   grafana:
@@ -67,8 +66,7 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
-    ports:
-      - "3000:3000"
+    # Port published in dev only (docker-compose.override.yml); internal in prod/staging.
     depends_on:
       - prometheus
     restart: unless-stopped
@@ -78,6 +76,53 @@ services:
     depends_on:
       - server
     restart: unless-stopped
+
+  # One-off backup. Dumps the database into the `backups` volume as a timestamped,
+  # gzipped archive. Run on demand (or from cron/Task Scheduler — see RECOVERY.md):
+  #   docker compose --profile backup run --rm backup
+  backup:
+    image: mongo:7.0
+    profiles: ["backup"]
+    volumes:
+      - backups:/backups
+    depends_on:
+      mongo:
+        condition: service_healthy
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -e
+        TS=$$(date +%Y%m%d-%H%M%S)
+        OUT="/backups/animal_adoption-$$TS.gz"
+        mongodump --uri="mongodb://mongo:27017/animal_adoption" --archive="$$OUT" --gzip
+        echo "backup written: $$OUT"
+        ls -lh /backups
+    restart: "no"
+
+  # One-off restore. Restores the newest backup by default, or BACKUP_FILE if set.
+  # `--drop` clears each collection first, so this restores into a clean database:
+  #   docker compose --profile restore run --rm restore
+  #   BACKUP_FILE=/backups/animal_adoption-20260101-120000.gz docker compose --profile restore run --rm restore
+  restore:
+    image: mongo:7.0
+    profiles: ["restore"]
+    volumes:
+      - backups:/backups
+    environment:
+      BACKUP_FILE: ${BACKUP_FILE:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -e
+        FILE="$${BACKUP_FILE:-$$(ls -t /backups/*.gz 2>/dev/null | head -n1)}"
+        if [ -z "$$FILE" ]; then echo "no backup archive found in /backups" >&2; exit 1; fi
+        echo "restoring from: $$FILE"
+        mongorestore --uri="mongodb://mongo:27017/animal_adoption" --archive="$$FILE" --gzip --drop
+        echo "restore complete"
+    restart: "no"
 
   # One-off seeder. Not started by `up`; run on demand with `--profile seed run --build --rm seed`.
   seed:
@@ -98,3 +143,4 @@ volumes:
   uploads_data:
   prometheus_data:
   grafana_data:
+  backups:

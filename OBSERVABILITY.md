@@ -39,6 +39,7 @@ Exposed at `GET /metrics` in Prometheus format (`server/src/metrics.ts`):
 | `adoption_requests_created_total` | counter | adoption requests submitted |
 | `adoptions_approved_total` | counter | adoption requests approved |
 | `images_processed_total` | counter | animal images processed |
+| `mongodb_up` | gauge | 1 if the MongoDB connection is ready, else 0 |
 | `process_*`, `nodejs_*` | gauges/counters | default Node/process metrics |
 
 ## SLIs & SLOs

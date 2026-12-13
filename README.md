@@ -157,6 +157,8 @@ beállításával húzható le build nélkül. Részletek és a promóciós foly
 docker compose logs -f server                      # szerver logok
 docker compose --profile seed run --build --rm seed        # (újra)seedelés – idempotens
 docker compose ps                                  # szolgáltatások állapota
+docker compose --profile backup run --rm backup            # adatbázis mentése (backups volume)
+docker compose --profile restore run --rm restore          # visszaállítás a legújabb mentésből
 ```
 
 ---
@@ -229,6 +231,31 @@ Részletek és az SLI/SLO: [OBSERVABILITY.md](OBSERVABILITY.md).
 > Ha a Prometheus/Grafana üresnek tűnik: adatok csak **forgalom után** és az első
 > `scrape` (≈15 mp) elteltével jelennek meg. A kész grafikonok a **Grafanában** (3000)
 > vannak, nem a Prometheus felületén (9090).
+
+---
+
+## Mentés és helyreállítás
+
+A MongoDB `mongodump`-pal menthető egy elkülönített `backups` volume-ra (időbélyeges,
+tömörített archívum), és `mongorestore --drop`-pal állítható vissza – mindkettő egyszeri
+compose-szolgáltatás (`backup` / `restore` profil). A visszaállítást **ténylegesen
+kipróbáltuk** (seed → mentés → adatbázis eldobása → visszaállítás → a rekordszámok
+pontosan visszaálltak). A mentési ütemezés, a helyreállítási bizonyíték és a hibatűrési
+viselkedés részletei: [RECOVERY.md](RECOVERY.md).
+
+---
+
+## Dokumentáció
+
+| Dokumentum | Tartalom |
+|------------|----------|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Rendszerarchitektúra és a tervezési döntések (ADR-ek, indoklással) |
+| [DEPLOY.md](DEPLOY.md) | Verziózás, visszaállítás, automatikus kiadás (CD), promóciós folyamat |
+| [SECURITY.md](SECURITY.md) | Titkok, hardening, függőség- és image-vizsgálat, SBOM, image-aláírás |
+| [OBSERVABILITY.md](OBSERVABILITY.md) | Naplózás, metrikák, dashboard, SLI/SLO |
+| [TESTING.md](TESTING.md) | A háromrétegű tesztkészlet és a CI |
+| [RECOVERY.md](RECOVERY.md) | Mentés, visszaállítás (kipróbálva), hibatűrés |
+| [AI-USAGE.md](AI-USAGE.md) | Az AI-támogatott munkafolyamat szakmai áttekintése |
 
 ---
 

@@ -50,7 +50,8 @@ adoption request → see the "already requested" state.
 
 ## CI
 
-`ci.yml` runs three parallel jobs — **server-tests**, **client-tests**, and
-**e2e** (which builds the compose stack, seeds it, and runs Playwright). The
+`ci.yml` runs four parallel jobs — **lint** (eslint + `tsc --noEmit`),
+**server-tests**, **client-tests**, and **e2e** (which builds the compose stack,
+seeds it, and runs Playwright). The
 server coverage report and the Playwright HTML report are uploaded as build
 artifacts. A separate `security.yml` runs dependency/image scanning and SBOMs.
