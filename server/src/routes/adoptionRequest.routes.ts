@@ -70,7 +70,7 @@ router.get('/', requireRole('admin'), (req: Request, res: Response) => {
 router.delete('/:id', requireRole("admin"), (req: Request, res: Response) => {
     const id = req.params.id;
 
-    AdoptionRequest.findOneAndDelete({ adReId: id })
+    AdoptionRequest.findOneAndDelete({ adReId: Number(id) })
         .then(deleted => {
             if (!deleted) return res.status(404).send('Request not found.');
             res.status(200).send({ message: 'Adoption request deleted.' });
@@ -115,7 +115,7 @@ router.put('/update/:id', requireRole('admin'), async (req: Request, res: Respon
     const { status } = req.body;
 
     try {
-        const request = await AdoptionRequest.findOneAndUpdate({ adReId: id }, { status }, { new: true });
+        const request = await AdoptionRequest.findOneAndUpdate({ adReId: Number(id) }, { status }, { returnDocument: 'after' });
         if (!request) {
             res.status(404).send('Adoption request not found.');
             return;
@@ -168,7 +168,7 @@ router.put('/update/:id', requireRole('admin'), async (req: Request, res: Respon
 router.get('/:id', requireAuthentication(), (req: Request, res: Response) => {
     const id = req.params.id;
 
-    AdoptionRequest.findOne({ adReId: id })
+    AdoptionRequest.findOne({ adReId: Number(id) })
         .then(adoptionRequest => {
             if (!adoptionRequest) return res.status(404).send('Request not found.');
             const user = req.user as IUser;

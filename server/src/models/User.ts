@@ -1,9 +1,10 @@
-import mongoose, { Document, Model, Schema, ObjectId } from 'mongoose';
+import mongoose, { Model, Schema } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 const SALT_FACTOR = 10;
 
-export interface IUser extends Document {
+export interface IUser {
+  _id: mongoose.Types.ObjectId;
   username: string;
   email: string;
   passwordHash: string;
@@ -33,18 +34,13 @@ const UserSchema: Schema<IUser> = new mongoose.Schema({
 
 
 
-UserSchema.pre<IUser>('save', async function(next) {
+UserSchema.pre('save', async function() {
     if (!this.isModified('passwordHash')) {
-        return next();
+        return;
     }
 
-    try {
-        const salt = await bcrypt.genSalt(SALT_FACTOR);
-        this.passwordHash = await bcrypt.hash(this.passwordHash, salt);
-        next();
-    } catch (error) {
-        next(error as Error);
-    }
+    const salt = await bcrypt.genSalt(SALT_FACTOR);
+    this.passwordHash = await bcrypt.hash(this.passwordHash, salt);
 });
 
 UserSchema.methods.comparePassword = function(

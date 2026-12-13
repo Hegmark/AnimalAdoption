@@ -1,9 +1,11 @@
-import mongoose, { Document, Model, ObjectId, Schema } from 'mongoose';
+import mongoose, { Model, Schema } from 'mongoose';
+import { nextSequence } from './Counter';
 
 
-export interface IAdoptionRequest extends Document {
-    animalId: ObjectId,
-    userId: ObjectId,
+export interface IAdoptionRequest {
+    _id: mongoose.Types.ObjectId,
+    animalId: mongoose.Types.ObjectId,
+    userId: mongoose.Types.ObjectId,
     status: 'pending' | 'approved' | 'rejected',
     message: string,
     adoptionDate: Date,
@@ -22,10 +24,14 @@ const AdoptionRequestSchema = new Schema<IAdoptionRequest>({
     },
     message: { type: String, required: true },
     adoptionDate: { type: Date, required: true },
-    createdAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: Date.now },
+    adReId: { type: Number, index: true }
 });
 
-const AutoIncrement = require('mongoose-sequence')(mongoose);
-(AdoptionRequestSchema as any).plugin(AutoIncrement, { inc_field: 'adReId' });
+AdoptionRequestSchema.pre('save', async function() {
+    if (this.isNew && (this.adReId === undefined || this.adReId === null)) {
+        this.adReId = await nextSequence('adReId');
+    }
+});
 
 export const AdoptionRequest: Model<IAdoptionRequest> = mongoose.model<IAdoptionRequest>('AdoptionRequest', AdoptionRequestSchema);

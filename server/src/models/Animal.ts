@@ -1,7 +1,9 @@
-import mongoose, { Document, Model, ObjectId, Schema } from 'mongoose';
+import mongoose, { Model, Schema } from 'mongoose';
+import { nextSequence } from './Counter';
 
 
-export interface IAnimal extends Document {
+export interface IAnimal {
+    _id: mongoose.Types.ObjectId,
     name: string,
     species: string,
     breed: string,
@@ -27,10 +29,14 @@ const AnimalSchema = new Schema<IAnimal>({
     images: [{ type: String }],
     thumbnail: { type: String },
     available: { type: Boolean, default: true },
-    createdAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: Date.now },
+    animalId: { type: Number, index: true }
 });
 
-const AutoIncrement = require('mongoose-sequence')(mongoose);
-(AnimalSchema as any).plugin(AutoIncrement, { inc_field: 'animalId' });
+AnimalSchema.pre('save', async function() {
+    if (this.isNew && (this.animalId === undefined || this.animalId === null)) {
+        this.animalId = await nextSequence('animalId');
+    }
+});
 
 export const Animal: Model<IAnimal> = mongoose.model<IAnimal>('Animal', AnimalSchema);

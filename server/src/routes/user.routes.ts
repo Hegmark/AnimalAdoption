@@ -88,7 +88,7 @@ export const userRoutes = (passport: PassportStatic, router: Router): Router => 
         const userId = user._id;
         const animalId = req.params.animalId;
 
-        Animal.findOne({ animalId: animalId }).then(animal => {
+        Animal.findOne({ animalId: Number(animalId) }).then(animal => {
             if (!animal) return res.status(404).send('Animal not found.');
 
             User.findById(userId).then(user => {
@@ -141,7 +141,7 @@ export const userRoutes = (passport: PassportStatic, router: Router): Router => 
 
         User.findById(userId).then(user => {
             if (!user) return res.status(404).send('User not found.');
-            Animal.findOne({ animalId: animalId }).then(animal => {
+            Animal.findOne({ animalId: Number(animalId) }).then(animal => {
                 const index = user.favorites.findIndex(
                     fav => fav.toString() === animal?._id.toString()
                 );
@@ -218,7 +218,7 @@ export const userRoutes = (passport: PassportStatic, router: Router): Router => 
         const meetingDate = new Date(req.body.date + 'T00:00:00.000Z');;
 
 
-        Animal.findOne({ animalId: animalId }).then(animal => {
+        Animal.findOne({ animalId: Number(animalId) }).then(animal => {
             if (!animal) return res.status(404).send('Animal not found.');
 
             User.findById(userId).then(user => {

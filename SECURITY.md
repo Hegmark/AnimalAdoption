@@ -40,6 +40,11 @@ Gate policy: server audits at `--audit-level=high` (clean); the client audits at
 `--audit-level=critical` (clean) because the remaining highs are Angular framework
 advisories pending a major/minor upgrade.
 
+The server runs **Mongoose 9.x**, which pulls the patched MongoDB driver
+(`mongodb` ≥ 7.9). The earlier 8.x line was locked to an unpatched `mongodb` 6.x
+(critical SRV-redirect / OIDC / timeout advisories with no 6.x fix), so the audit is
+kept clean by upgrading the driver — not by allowlisting the advisories.
+
 ## Image scanning (Trivy)
 
 Both runtime images are scanned in CI with `--severity HIGH,CRITICAL --ignore-unfixed`.

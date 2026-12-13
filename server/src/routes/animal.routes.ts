@@ -52,7 +52,7 @@ router.post('/create', requireRole('admin'), upload.array('images', 10), async (
 
 router.get('/:id', (req: Request, res: Response) => {
     const id = req.params.id;
-    Animal.findOne({ animalId: id })
+    Animal.findOne({ animalId: Number(id) })
         .then(data => {
             if (!data) return res.status(404).send('Animal not found.');
             res.status(200).send(data);
@@ -76,7 +76,7 @@ router.put('/update/:id', requireRole('admin'), (req: Request, res: Response) =>
     const id = req.params.id;
     const update = req.body;
 
-    Animal.findOneAndUpdate({ animalId: id }, update, { new: true })
+    Animal.findOneAndUpdate({ animalId: Number(id) }, update, { returnDocument: 'after' })
         .then(data => {
             if (!data) return res.status(404).send('Animal not found.');
             res.status(200).send(data);

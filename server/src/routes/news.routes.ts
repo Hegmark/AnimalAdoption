@@ -20,7 +20,7 @@ router.post('/create', requireRole('admin'), (req: Request, res: Response) => {
 
 router.get('/:id', (req: Request, res: Response) => {
     const id = req.params.id;
-    const query = News.findOne({ newsId: id });
+    const query = News.findOne({ newsId: Number(id) });
     query.then(data => {
         res.status(200).send(data);
     }).catch(error => {
@@ -44,9 +44,9 @@ router.put('/update/:id', requireRole('admin'), (req: Request, res: Response) =>
     const { title, content } = req.body;
 
     News.findOneAndUpdate(
-        { newsId: id },
+        { newsId: Number(id) },
         { title, content },
-        { new: true }
+        { returnDocument: 'after' }
     ).then(data => {
         if (!data) return res.status(404).send('News not found.');
         res.status(200).send(data);
@@ -59,7 +59,7 @@ router.put('/update/:id', requireRole('admin'), (req: Request, res: Response) =>
 router.delete('/:id', requireRole('admin'), (req: Request, res: Response) => {
     const id = req.params.id;
 
-    News.findOneAndDelete({ newsId: id })
+    News.findOneAndDelete({ newsId: Number(id) })
         .then(data => {
             if (!data) return res.status(404).send('News not found.');
             res.status(200).send('News deleted successfully.');

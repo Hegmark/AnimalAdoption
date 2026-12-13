@@ -1,7 +1,9 @@
-import mongoose, { Document, Model, Schema } from 'mongoose';
+import mongoose, { Model, Schema } from 'mongoose';
+import { nextSequence } from './Counter';
 
 
-export interface INews extends Document {
+export interface INews {
+  _id: mongoose.Types.ObjectId;
   title: string;
   content: string;
   date: Date;
@@ -11,10 +13,14 @@ export interface INews extends Document {
 const NewsSchema: Schema<INews> = new mongoose.Schema({
   title: { type: String, required: true, unique: true },
   content: { type: String, required: true },
-  date: { type: Date, default: Date.now }
+  date: { type: Date, default: Date.now },
+  newsId: { type: Number, index: true }
 }, { timestamps: true });
 
-const AutoIncrement = require('mongoose-sequence')(mongoose);
-(NewsSchema as any).plugin(AutoIncrement, { inc_field: 'newsId' });
+NewsSchema.pre('save', async function() {
+  if (this.isNew && (this.newsId === undefined || this.newsId === null)) {
+    this.newsId = await nextSequence('newsId');
+  }
+});
 
 export const News: Model<INews> = mongoose.model<INews>('News', NewsSchema);
